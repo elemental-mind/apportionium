@@ -1,0 +1,41 @@
+{
+  "name": "apportionium",
+  "version": "0.1.0",
+  "description": "",
+  "keywords": [],
+  "license": "MIT",
+  "type": "module",
+  "types": "./distribution/npm/apportionium.d.ts",
+  "module": "./distribution/npm/apportionium.js",
+  "main": "./distribution/npm/apportionium.js",
+  "exports": {
+    ".": {
+      "types": "./distribution/npm/apportionium.d.ts",
+      "import": "./distribution/npm/apportionium.js"
+    }
+  },
+  "author": "Magnus Meseck",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elemental-mind/apportionium.git"
+  },
+  "homepage": "https://github.com/elemental-mind/apportionium#readme",
+  "scripts": {
+    "test": "unitium-tsx ./source",
+    "build:npm": "node project/scripts/build-npm-package.ts",
+    "build:jsr": "node project/scripts/build-jsr-package.ts",
+    "publish:npm": "git push --follow-tags && node project/scripts/build-npm-package.ts && npm publish",
+    "publish:jsr": "git push --follow-tags && node project/scripts/build-jsr-package.ts && cd distribution/jsr && deno publish"
+  },
+  "files": [
+    "distribution/npm",
+    "README.md"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "unitium": "^0.8.6"
+  }
+}
