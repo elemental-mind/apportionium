@@ -1,2 +1,2 @@
 export { distributeInteger } from "./uncappedDistribution.ts";
-export { distributeIntegerCapped, DistributionBucket } from "./cappedDistribution.ts";
+export { distributeIntegerCapped } from "./cappedDistribution.ts";

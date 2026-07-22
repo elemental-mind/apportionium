@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 
-import { distributeIntegerCapped, DistributionBucket } from "./cappedDistribution.ts";
+import { distributeIntegerCapped } from "./cappedDistribution.ts";
 
 export class CappedIntegerDistributionTests
 {
@@ -9,11 +9,7 @@ export class CappedIntegerDistributionTests
         // None of the capacities constrain the allocation, so factors 1:2:3
         // remain the exact distribution ratio 3:6:9.
         assert.deepEqual(
-            distributeIntegerCapped(18, [
-                new DistributionBucket(1, 100),
-                new DistributionBucket(2, 100),
-                new DistributionBucket(3, 100),
-            ]),
+            distributeIntegerCapped(18, [1, 2, 3], [100, 100, 100]),
             { undistributedAmount: 0, distribution: [3, 6, 9] },
         );
     }
@@ -23,11 +19,7 @@ export class CappedIntegerDistributionTests
         // The first bucket's ideal share would exceed its capacity of 2. Its
         // spill leaves 18 units, which the other factors split 2:4, or 6:12.
         assert.deepEqual(
-            distributeIntegerCapped(20, [
-                new DistributionBucket(1, 2),
-                new DistributionBucket(2, 100),
-                new DistributionBucket(4, 100),
-            ]),
+            distributeIntegerCapped(20, [1, 2, 4], [2, 100, 100]),
             { undistributedAmount: 0, distribution: [2, 6, 12] },
         );
     }
@@ -35,10 +27,7 @@ export class CappedIntegerDistributionTests
     respectsBucketCapacities()
     {
         assert.deepEqual(
-            distributeIntegerCapped(10, [
-                new DistributionBucket(1, 2),
-                new DistributionBucket(1, 10),
-            ]),
+            distributeIntegerCapped(10, [1, 1], [2, 10]),
             { undistributedAmount: 0, distribution: [2, 8] },
         );
     }
@@ -46,19 +35,24 @@ export class CappedIntegerDistributionTests
     returnsAnAmountThatExceedsTheCombinedCapacity()
     {
         assert.deepEqual(
-            distributeIntegerCapped(10, [
-                new DistributionBucket(1, 2),
-                new DistributionBucket(1, 3),
-            ]),
+            distributeIntegerCapped(10, [1, 1], [2, 3]),
             { undistributedAmount: 5, distribution: [2, 3] },
         );
     }
 
-    rejectsAnEmptyBucketList()
+    rejectsAnEmptyFactorList()
     {
         assert.throws(
-            () => distributeIntegerCapped(1, []),
-            { message: "No buckets supplied." },
+            () => distributeIntegerCapped(1, [], []),
+            { message: "No factors supplied." },
+        );
+    }
+
+    rejectsMismatchedFactorAndCapLists()
+    {
+        assert.throws(
+            () => distributeIntegerCapped(1, [1, 2], [1]),
+            { message: "Factors and caps must have the same length." },
         );
     }
 
@@ -67,7 +61,7 @@ export class CappedIntegerDistributionTests
         for (const amount of [-1, 1.5, Number.POSITIVE_INFINITY, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
         {
             assert.throws(
-                () => distributeIntegerCapped(amount, [new DistributionBucket(1, 1)]),
+                () => distributeIntegerCapped(amount, [1], [1]),
                 { message: "Expected non-negative integer." },
             );
         }
@@ -78,19 +72,19 @@ export class CappedIntegerDistributionTests
         for (const factor of [-1, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN])
         {
             assert.throws(
-                () => distributeIntegerCapped(1, [new DistributionBucket(factor, 1)]),
+                () => distributeIntegerCapped(1, [factor], [1]),
                 { message: "Factor not supported." },
             );
         }
     }
 
-    rejectsUnsupportedCapacities()
+    rejectsUnsupportedCaps()
     {
-        for (const capacity of [-1, 1.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
+        for (const cap of [-1, 1.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
         {
             assert.throws(
-                () => distributeIntegerCapped(1, [new DistributionBucket(1, capacity)]),
-                { message: "Capacity not supported." },
+                () => distributeIntegerCapped(1, [1], [cap]),
+                { message: "Cap not supported." },
             );
         }
     }
@@ -98,7 +92,7 @@ export class CappedIntegerDistributionTests
     validatesInactiveBuckets()
     {
         assert.throws(
-            () => distributeIntegerCapped(1, [new DistributionBucket(Number.NaN, 0)]),
+            () => distributeIntegerCapped(1, [Number.NaN], [0]),
             { message: "Factor not supported." },
         );
     }

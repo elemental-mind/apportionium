@@ -1,26 +1,6 @@
-export class DistributionBucket
-{
-    factor: number;
-    capacity: number;
-
-    get factorCapacityRatio()
-    {
-        if (this.capacity === 0)
-            return undefined;
-
-        return this.factor / this.capacity;
-    }
-
-    constructor(factor: number, capacity: number)
-    {
-        this.factor = factor;
-        this.capacity = capacity;
-    }
-}
-
 /**
  * Distributes a non-negative integer to other integer values proportionally
- * according to a given factor distribution while respecting capacities of buckets.
+ * according to a given factor distribution while respecting per-factor caps.
  *
  * This distribution method keeps the ratios between free, uncapped buckets
  * according to the given factors. E.g. with factors [5, 7] the first bucket
@@ -36,77 +16,73 @@ export class DistributionBucket
  * Rounding errors will be apportioned using Hamilton's largest-remainder method.
  *
  * @param amount The non-negative integer amount to distribute.
- * @param buckets The weighted buckets and their non-negative integer capacities.
- * @returns Each bucket's allocation and any amount that exceeded the combined
- * capacities of the eligible buckets.
- * @throws If no buckets are supplied, `amount` is not a non-negative safe
- * integer, or a bucket has an invalid factor or capacity.
+ * @param factors Non-negative relative weights for the receiving values.
+ * @param caps Non-negative integer caps corresponding to the factors.
+ * @returns Each factor's allocation and any amount that exceeded the combined
+ * caps of the eligible factors.
+ * @throws If no factors are supplied, factors and caps differ in length,
+ * `amount` is not a non-negative safe integer, or a factor or cap is invalid.
  *
  * @example Redistribute an amount after one bucket reaches its capacity.
  * ```ts
- * distributeIntegerCapped(10, [
- *     new DistributionBucket(1, 2),
- *     new DistributionBucket(1, 10),
- * ]);
+ * distributeIntegerCapped(10, [1, 1], [2, 10]);
  * // { undistributedAmount: 0, distribution: [2, 8] }
  * ```
  *
  * @example Return the amount exceeding the combined bucket capacity.
  * ```ts
- * distributeIntegerCapped(10, [
- *     new DistributionBucket(1, 2),
- *     new DistributionBucket(1, 3),
- * ]);
+ * distributeIntegerCapped(10, [1, 1], [2, 3]);
  * // { undistributedAmount: 5, distribution: [2, 3] }
  * ```
  *
  * @example Leave buckets with a zero factor unallocated.
  * ```ts
- * distributeIntegerCapped(6, [
- *     new DistributionBucket(0, 10),
- *     new DistributionBucket(1, 10),
- * ]);
+ * distributeIntegerCapped(6, [0, 1], [10, 10]);
  * // { undistributedAmount: 0, distribution: [0, 6] }
  * ```
  */
-export function distributeIntegerCapped(amount: number, buckets: DistributionBucket[])
+export function distributeIntegerCapped(amount: number, factors: number[], caps: number[])
 {
-    if (!buckets.length) throw new Error("No buckets supplied.");
+    if (!factors.length) throw new Error("No factors supplied.");
+    if (factors.length !== caps.length) throw new Error("Factors and caps must have the same length.");
     if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Expected non-negative integer.");
 
     let sumOfBucketFactors = 0;
     const activeBucketIndices: number[] = [];
 
-    for (const [index, bucket] of buckets.entries())
+    for (const [index, factor] of factors.entries())
     {
-        if (bucket.factor < 0 || !Number.isFinite(bucket.factor)) throw new Error("Factor not supported.");
-        if (!Number.isSafeInteger(bucket.capacity) || bucket.capacity < 0) throw new Error("Capacity not supported.");
+        const cap = caps[index];
+        if (!Number.isFinite(factor) || factor < 0) throw new Error("Factor not supported.");
+        if (!Number.isSafeInteger(cap) || cap < 0) throw new Error("Cap not supported.");
 
-        if (bucket.factor === 0 || bucket.capacity === 0) continue;
+        if (factor === 0 || cap === 0) continue;
 
-        sumOfBucketFactors += bucket.factor;
+        sumOfBucketFactors += factor;
         activeBucketIndices.push(index);
     }
 
-    const distribution = new Array<number>(buckets.length).fill(0);
+    const distribution = new Array<number>(factors.length).fill(0);
+
     if (activeBucketIndices.length === 0 || amount === 0) return { undistributedAmount: amount, distribution };
 
     let hamiltonDistributedAmount = 0;
     const roundingErrors = new Map<number, number>();
 
     //We sort by ratio as the buckets with the highest ratio fill up and spill first.
-    for (const index of activeBucketIndices.sort((left, right) => buckets[right].factorCapacityRatio! - buckets[left].factorCapacityRatio!))
+    for (const index of activeBucketIndices.sort((left, right) => factors[right] / caps[right] - factors[left] / caps[left]))
     {
-        const bucket = buckets[index];
-        const idealAttribution = bucket.factor * amount / sumOfBucketFactors;
+        const factor = factors[index];
+        const cap = caps[index];
+        const idealAttribution = factor * amount / sumOfBucketFactors;
 
-        if (idealAttribution >= bucket.capacity)
+        if (idealAttribution >= cap)
         {
             //We have a spill and need to adjust the amount
             //We do not update the hamiltonDistributedAmount as that amount is only relevant for uncapped distribution
-            amount -= bucket.capacity;
-            sumOfBucketFactors -= bucket.factor;
-            distribution[index] = bucket.capacity;
+            amount -= cap;
+            sumOfBucketFactors -= factor;
+            distribution[index] = cap;
         }
         else
         {
