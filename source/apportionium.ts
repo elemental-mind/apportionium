@@ -1,5 +1,29 @@
 /**
- * Hamilton Apportionment
+ * Distributes a non-negative integer to other integer values proportionally 
+ * according to a given factor distribution.
+ *
+ * Each factor represents a bucket's relative share and does not need to be
+ * normalized. The function first assigns the floor of every bucket's ideal
+ * share, then assigns the remaining units to the buckets with the largest
+ * fractional remainders. Ties are resolved in input order.
+ *
+ * For valid inputs, the returned array has the same length as `factors`,
+ * contains only non-negative integers, and sums to `amount`.
+ * 
+ * Distribution uses Hamilton's largest-remainder method.
+ *
+ * @param amount The non-negative integer amount to distribute.
+ * @param factors Non-negative relative weights for the receiving buckets.
+ * @returns The integer amount assigned to each factor, in the same order.
+ * @throws If no factors are supplied, `amount` is negative, a factor is
+ * negative, or every factor is zero.
+ *
+ * @example
+ * ```ts
+ * const distribution = distributeInteger(12, [5, 3, 2]);
+ *
+ * console.log(distribution); // [6, 4, 2]
+ * ```
  */
 export function distributeInteger(amount: number, factors: number[]): number[]
 {
@@ -33,7 +57,7 @@ export function distributeInteger(amount: number, factors: number[]): number[]
         remainingToDistribute -= actualAttribution;
     }
 
-    // We sort by remainder size - but only keep track of indices
+    // We sort by remainder size - but only in index space
     indices.sort((leftIndex, rightIndex) => roundingErrors[rightIndex] - roundingErrors[leftIndex]);
 
     // We might have an integer amount left to be distributed.
