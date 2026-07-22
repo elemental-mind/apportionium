@@ -41,7 +41,7 @@
  * // { undistributedAmount: 0, distribution: [0, 6] }
  * ```
  */
-export function distributeIntegerCapped(amount: number, factors: number[], caps: number[])
+export function distributeIntegerCapped(amount: number, factors: number[], caps: number[]): { undistributedAmount: number, distribution: number[]; }
 {
     if (!factors.length) throw new Error("No factors supplied.");
     if (factors.length !== caps.length) throw new Error("Factors and caps must have the same length.");
