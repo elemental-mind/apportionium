@@ -32,6 +32,14 @@ export class CappedIntegerDistributionTests
         );
     }
 
+    supportsInfinityAsAnUncappedCapacity()
+    {
+        assert.deepEqual(
+            distributeIntegerCapped(20, [1, 2, 4], [2, Infinity, Infinity]),
+            { undistributedAmount: 0, distribution: [2, 6, 12] },
+        );
+    }
+
     returnsAnAmountThatExceedsTheCombinedCapacity()
     {
         assert.deepEqual(
@@ -80,7 +88,7 @@ export class CappedIntegerDistributionTests
 
     rejectsUnsupportedCaps()
     {
-        for (const cap of [-1, 1.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
+        for (const cap of [-1, 1.5, -Infinity, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
         {
             assert.throws(
                 () => distributeIntegerCapped(1, [1], [cap]),

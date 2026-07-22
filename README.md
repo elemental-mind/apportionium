@@ -111,7 +111,8 @@ factor. Together, its entries and `undistributedAmount` add up to `amount`.
 - `amount` must be a non-negative safe integer.
 - `factors` and `caps` must be non-empty and have the same length.
 - Every factor must be finite and non-negative.
-- Every cap must be a non-negative safe integer.
+- Every cap must be a non-negative safe integer or `Infinity`. An infinite cap
+  represents an uncapped bucket.
 
 The function throws an `Error` when these requirements are not met. Unlike the
 uncapped function, a capped distribution with no active buckets is valid; its

@@ -17,7 +17,8 @@
  *
  * @param amount The non-negative integer amount to distribute.
  * @param factors Non-negative relative weights for the receiving values.
- * @param caps Non-negative integer caps corresponding to the factors.
+ * @param caps Non-negative integer caps corresponding to the factors. Positive
+ * infinity represents an uncapped factor.
  * @returns Each factor's allocation and any amount that exceeded the combined
  * caps of the eligible factors.
  * @throws If no factors are supplied, factors and caps differ in length,
@@ -54,7 +55,7 @@ export function distributeIntegerCapped(amount: number, factors: number[], caps:
     {
         const cap = caps[index];
         if (!Number.isFinite(factor) || factor < 0) throw new Error("Factor not supported.");
-        if (!Number.isSafeInteger(cap) || cap < 0) throw new Error("Cap not supported.");
+        if ((cap !== Infinity && !Number.isSafeInteger(cap)) || cap < 0) throw new Error("Cap not supported.");
 
         if (factor === 0 || cap === 0) continue;
 
