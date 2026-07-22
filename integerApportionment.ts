@@ -1,9 +1,9 @@
-class FactoredDistribution
+export class FactoredDistribution
 {
     /**
      * Hamilton Apportionment
      */
-    private distributeInteger(amount: number, factors: number[]): number[]
+    distributeInteger(amount: number, factors: number[]): number[]
     {
         let total = 0;
         for (const factor of factors) total += factor;
@@ -36,46 +36,93 @@ class FactoredDistribution
         return distribution;
     }
 
-    private distributeIntegerCapped(amount: number, factors: number[], capacities: number[]): number[]
+    /**
+     * Distributes an integer amount proportionally while respecting bucket capacities.
+     *
+     * Buckets are capped in order of their capacity-to-factor ratio. The remaining
+     * amount is then apportioned once using Hamilton's largest-remainder method.
+     */
+    distributeIntegerCapped(amount: number, buckets: DistributionBucket[])
     {
-        const buckets: number[] = [];
-        const bucketsWithCapacity = new Set<number>();
+        let sumOfBucketFactors = 0;
+        const activeBucketIndices: number[] = [];
 
-        for (let i = 0; i < factors.length; i++)
+        for (const [index, bucket] of buckets.entries())
         {
-            if (factors[i] < 0 || capacities[i] < 0)
-                throw new Error("Negative factors or capacities not supported");
+            if (bucket.factor === 0 || bucket.capacity === 0) continue;
 
-            buckets.push(0);
-            if (capacities[i] > 0) bucketsWithCapacity.add(i);
+            sumOfBucketFactors += bucket.factor;
+            activeBucketIndices.push(index);
         }
 
-        // Allocate by flex factor. Whenever a range reaches its capacity, its
-        // excess share is redistributed in the next round.
-        while (amount && bucketsWithCapacity.size)
+        const distribution = new Array<number>(buckets.length).fill(0);
+        if (activeBucketIndices.length === 0 || amount === 0) return { undistributedAmount: amount, distribution };
+
+        let hamiltonDistributedAmount = 0;
+        const roundingErrors = new Map<number, number>();
+
+        //We sort by ratio as the buckets with the highest ratio fill up and spill first.
+        for (const index of activeBucketIndices.sort((left, right) => buckets[right].factorCapacityRatio! - buckets[left].factorCapacityRatio!))
         {
-            const distributedAmount = this.distributeInteger(amount, factors);
+            const bucket = buckets[index];
+            const idealAttribution = bucket.factor * amount / sumOfBucketFactors;
 
-            amount = 0;
-
-            for (const bucketIndex of bucketsWithCapacity)
+            if (idealAttribution >= bucket.capacity)
             {
-                const bucketValueAfterDistribution = buckets[bucketIndex] + distributedAmount[bucketIndex];
-                const bucketCapacity = capacities[bucketIndex];
-
-                if (bucketValueAfterDistribution >= bucketCapacity)
-                {
-                    buckets[bucketIndex] = bucketCapacity;
-                    bucketsWithCapacity.delete(bucketIndex);
-                    factors[bucketIndex] = 0;
-                    
-                    amount += bucketValueAfterDistribution - bucketCapacity;
-                }
-                else
-                    buckets[bucketIndex] = bucketValueAfterDistribution;
+                //We have a spill and need to adjust the amount
+                //We do not update the hamiltonDistributedAmount as that amount is only relevant for uncapped distribution
+                amount -= bucket.capacity;
+                sumOfBucketFactors -= bucket.factor;
+                distribution[index] = bucket.capacity;
+            }
+            else
+            {
+                //Because we sorted by bucket ratio, once a spill does not happen anymore it will never happen anymore for the rest of the loop run. 
+                //We thus can proceed normally distributing like in a normal hamilton distribution. 
+                const actualAttribution = Math.floor(idealAttribution);
+                distribution[index] = actualAttribution;
+                roundingErrors.set(index, idealAttribution - actualAttribution);
+                //As we distributed under Hamilton regime, we update the distribution amount;
+                hamiltonDistributedAmount += actualAttribution;
             }
         }
 
-        return buckets;
+        let undistributedAmount = amount - hamiltonDistributedAmount;
+
+        // if we have entries in the rounding error map we at least have one value distributed without hitting a cap. 
+
+        if (roundingErrors.size && undistributedAmount)
+        {
+            const errorSortedIndices = [...roundingErrors.keys()].sort((left, right) => (roundingErrors.get(right)! - roundingErrors.get(left)!) || (left - right));
+
+            // Because we have not hit a cap in all buckets pointed to by errorSortedIndices can infer the _total_ amount fits into all the buckets.
+            // We can also guarantee that the undistributed amount is smaller or equal to the amount of buckets that we can still distribute to.
+            // This allows us to distribute +1 to every bucket until we reach the undistributed amount.
+            for (let index = 0; index < undistributedAmount; index++)
+                distribution[errorSortedIndices[index]]++;
+            undistributedAmount = 0;
+        }
+
+        return { undistributedAmount, distribution };
+    }
+}
+
+export class DistributionBucket
+{
+    factor: number;
+    capacity: number;
+
+    get factorCapacityRatio()
+    {
+        if (this.capacity === 0)
+            return undefined;
+
+        return this.factor / this.capacity;
+    }
+
+    constructor(factor: number, capacity: number)
+    {
+        this.factor = factor;
+        this.capacity = capacity;
     }
 }
