@@ -1,0 +1,16 @@
+{
+  "$schema": "https://jsr.io/schema/config-file.v1.json",
+  "name": "@elemental/apportionium",
+  "license": "MIT",
+  "repository": "https://github.com/elemental-mind/apportionium",
+  "compilerOptions": {
+    "lib": [
+      "deno.ns",
+      "esnext"
+    ],
+    "noImplicitOverride": false
+  },
+  "exports": {
+    ".": "./source/apportionium.ts"
+  }
+}
