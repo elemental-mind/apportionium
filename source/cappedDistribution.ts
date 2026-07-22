@@ -26,11 +26,17 @@ export class DistributionBucket
  */
 export function distributeIntegerCapped(amount: number, buckets: DistributionBucket[])
 {
+    if (!buckets.length) throw new Error("No buckets supplied.");
+    if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Expected non-negative integer.");
+
     let sumOfBucketFactors = 0;
     const activeBucketIndices: number[] = [];
 
     for (const [index, bucket] of buckets.entries())
     {
+        if (bucket.factor < 0 || !Number.isFinite(bucket.factor)) throw new Error("Factor not supported.");
+        if (!Number.isSafeInteger(bucket.capacity) || bucket.capacity < 0) throw new Error("Capacity not supported.");
+
         if (bucket.factor === 0 || bucket.capacity === 0) continue;
 
         sumOfBucketFactors += bucket.factor;
