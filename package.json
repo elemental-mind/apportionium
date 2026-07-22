@@ -1,20 +1,31 @@
 {
   "name": "apportionium",
   "version": "0.1.0",
-  "description": "",
-  "keywords": [],
+  "description": "Distribute integers proportionally with optional per-bucket caps.",
+  "keywords": [
+    "allocation",
+    "apportionment",
+    "distribution",
+    "hamilton-method",
+    "integer",
+    "largest-remainder",
+    "proportional",
+    "rounding"
+  ],
   "license": "MIT",
+  "author": "Magnus Meseck",
   "type": "module",
+  "sideEffects": false,
   "types": "./distribution/npm/apportionium.d.ts",
   "module": "./distribution/npm/apportionium.js",
   "main": "./distribution/npm/apportionium.js",
   "exports": {
     ".": {
       "types": "./distribution/npm/apportionium.d.ts",
-      "import": "./distribution/npm/apportionium.js"
+      "import": "./distribution/npm/apportionium.js",
+      "default": "./distribution/npm/apportionium.js"
     }
   },
-  "author": "Magnus Meseck",
   "engines": {
     "node": ">=22.18"
   },
