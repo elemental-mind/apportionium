@@ -19,10 +19,55 @@ export class DistributionBucket
 }
 
 /**
- * Distributes an integer amount proportionally while respecting bucket capacities.
+ * Distributes a non-negative integer to other integer values proportionally
+ * according to a given factor distribution while respecting capacities of buckets.
  *
- * Buckets are capped in order of their capacity-to-factor ratio. The remaining
- * amount is then apportioned once using Hamilton's largest-remainder method.
+ * This distribution method keeps the ratios between free, uncapped buckets
+ * according to the given factors. E.g. with factors [5, 7] the first bucket
+ * will always be ~ 5/7th the size of the 2nd bucket - unless one of the buckets
+ * hits a cap.
+ * Ratios for buckets hitting caps/spilling will be unrelated to the given factors.
+ *
+ * Think of this function like water getting put into containers. Every container
+ * gets a water inflow according to its factor. If a container overflows, the spilled
+ * water will be fed back to be distributed to the remaining buckets given existing
+ * flow ratios.
+ *
+ * Rounding errors will be apportioned using Hamilton's largest-remainder method.
+ *
+ * @param amount The non-negative integer amount to distribute.
+ * @param buckets The weighted buckets and their non-negative integer capacities.
+ * @returns Each bucket's allocation and any amount that exceeded the combined
+ * capacities of the eligible buckets.
+ * @throws If no buckets are supplied, `amount` is not a non-negative safe
+ * integer, or a bucket has an invalid factor or capacity.
+ *
+ * @example Redistribute an amount after one bucket reaches its capacity.
+ * ```ts
+ * distributeIntegerCapped(10, [
+ *     new DistributionBucket(1, 2),
+ *     new DistributionBucket(1, 10),
+ * ]);
+ * // { undistributedAmount: 0, distribution: [2, 8] }
+ * ```
+ *
+ * @example Return the amount exceeding the combined bucket capacity.
+ * ```ts
+ * distributeIntegerCapped(10, [
+ *     new DistributionBucket(1, 2),
+ *     new DistributionBucket(1, 3),
+ * ]);
+ * // { undistributedAmount: 5, distribution: [2, 3] }
+ * ```
+ *
+ * @example Leave buckets with a zero factor unallocated.
+ * ```ts
+ * distributeIntegerCapped(6, [
+ *     new DistributionBucket(0, 10),
+ *     new DistributionBucket(1, 10),
+ * ]);
+ * // { undistributedAmount: 0, distribution: [0, 6] }
+ * ```
  */
 export function distributeIntegerCapped(amount: number, buckets: DistributionBucket[])
 {
