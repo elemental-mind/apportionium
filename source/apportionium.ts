@@ -3,8 +3,18 @@
  */
 export function distributeInteger(amount: number, factors: number[]): number[]
 {
+    if (!factors.length) throw new Error("No factors supplied.");
+    if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Expected non-negative integer.");
+
     let total = 0;
-    for (const factor of factors) total += factor;
+    for (const factor of factors) 
+    {
+        if (factor < 0 || !Number.isFinite(factor)) throw new Error("Factor not supported.");
+
+        total += factor;
+    }
+
+    if (total === 0) throw new Error("All factors 0, value can not be distributed.");
 
     const distribution: number[] = [];
     const roundingErrors: number[] = [];
