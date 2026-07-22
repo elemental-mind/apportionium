@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 
-import { distributeInteger } from "./apportionium.ts";
+import { distributeInteger } from "./uncappedDistribution.ts";
 
 export class DistributeIntegerTests
 {
