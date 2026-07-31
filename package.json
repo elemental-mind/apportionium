@@ -1,7 +1,7 @@
 {
   "name": "apportionium",
   "version": "1.0.1",
-  "description": "Distribute integers proportionally with optional per-bucket caps.",
+  "description": "Distribute integers fairly among n weighted integer buckets without rounding errors and with support for capped buckets.",
   "keywords": [
     "allocation",
     "apportionment",
